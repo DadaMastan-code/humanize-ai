@@ -1,0 +1,1648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>HumanizeAI — Make AI Text Sound Human</title>
+<script src="https://unpkg.com/compromise@14.14.0/builds/compromise.min.js"></script>
+<style>
+  :root {
+    --bg: #0c0e14;
+    --bg-soft: #11141d;
+    --panel: #161a24;
+    --panel-border: #262b3a;
+    --text: #e7e9f1;
+    --muted: #8a90a6;
+    --accent: #7c5cff;
+    --accent-2: #22d3c5;
+    --danger: #ff6b6b;
+    --mark-bg: rgba(124, 92, 255, 0.35);
+    --radius: 14px;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: radial-gradient(circle at 20% -10%, #1c1f3a 0%, var(--bg) 45%) fixed;
+    color: var(--text);
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    min-height: 100vh;
+  }
+
+  .app {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 32px 24px 64px;
+  }
+
+  header.hero {
+    text-align: center;
+    margin-bottom: 28px;
+  }
+
+  header.hero h1 {
+    font-size: 2.4rem;
+    margin: 0 0 6px;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    letter-spacing: -0.5px;
+  }
+
+  header.hero p {
+    color: var(--muted);
+    margin: 0;
+    font-size: 0.98rem;
+  }
+
+  .controls-bar {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius);
+    padding: 18px 22px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 22px;
+    margin-bottom: 22px;
+  }
+
+  .strength-control {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+    min-width: 220px;
+  }
+
+  .strength-control .strength-label-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .strength-control .strength-label-row span.active {
+    color: var(--accent-2);
+    font-weight: 600;
+  }
+
+  input[type="range"]#strengthSlider {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 6px;
+    border-radius: 4px;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type="range"]#strengthSlider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    border: 3px solid var(--accent);
+    cursor: pointer;
+    box-shadow: 0 0 0 4px rgba(124, 92, 255, 0.2);
+  }
+
+  input[type="range"]#strengthSlider::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    border: 3px solid var(--accent);
+    cursor: pointer;
+  }
+
+  .tone-control {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 160px;
+  }
+
+  .tone-control label {
+    font-size: 0.78rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .tone-control select {
+    background: var(--bg-soft);
+    border: 1px solid var(--panel-border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-size: 0.88rem;
+    font-family: inherit;
+    outline: none;
+    cursor: pointer;
+    transition: border-color 0.15s ease;
+  }
+
+  .tone-control select:focus { border-color: var(--accent); }
+
+  .actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  button {
+    font-family: inherit;
+    border: none;
+    cursor: pointer;
+    border-radius: 10px;
+    font-size: 0.92rem;
+    transition: transform 0.12s ease, opacity 0.12s ease, box-shadow 0.12s ease;
+  }
+
+  button:active { transform: scale(0.97); }
+  button:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+  .btn-primary {
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    color: #0c0e14;
+    font-weight: 700;
+    padding: 12px 22px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 4px 18px rgba(124, 92, 255, 0.35);
+  }
+
+  .btn-secondary {
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--panel-border);
+    padding: 12px 18px;
+  }
+
+  .btn-secondary:hover { border-color: var(--accent-2); color: var(--accent-2); }
+
+  .btn-small {
+    background: var(--bg-soft);
+    border: 1px solid var(--panel-border);
+    color: var(--muted);
+    padding: 6px 12px;
+    font-size: 0.78rem;
+  }
+
+  .btn-small:hover { color: var(--text); border-color: var(--accent); }
+
+  .spinner {
+    width: 14px;
+    height: 14px;
+    border: 2px solid rgba(12, 14, 20, 0.3);
+    border-top-color: #0c0e14;
+    border-radius: 50%;
+    display: none;
+    animation: spin 0.7s linear infinite;
+  }
+
+  .btn-primary.loading .spinner { display: inline-block; }
+  .btn-primary.loading .btn-label::after { content: "…"; }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .panels {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 20px;
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .panel-header h2 {
+    font-size: 0.95rem;
+    margin: 0;
+    color: var(--text);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .panel-header .count {
+    font-size: 0.76rem;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  textarea {
+    width: 100%;
+    min-height: 340px;
+    resize: vertical;
+    background: var(--bg-soft);
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+    color: var(--text);
+    padding: 14px;
+    font-size: 0.95rem;
+    line-height: 1.55;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.15s ease;
+  }
+
+  textarea:focus { border-color: var(--accent); }
+  textarea[readonly] { background: #101320; color: var(--text); }
+
+  .panel-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-height: 20px;
+  }
+
+  .copy-feedback {
+    font-size: 0.75rem;
+    color: var(--accent-2);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+
+  .copy-feedback.show { opacity: 1; }
+
+  .fk-score {
+    font-size: 0.74rem;
+    color: var(--muted);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .fk-score .fk-sep {
+    opacity: 0.3;
+  }
+
+  .fk-val {
+    color: var(--accent-2);
+    font-weight: 600;
+  }
+
+  .fk-change {
+    font-size: 0.70rem;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 4px;
+  }
+
+  .fk-change.up { background: rgba(34, 211, 197, 0.18); color: var(--accent-2); }
+  .fk-change.down { background: rgba(255, 107, 107, 0.18); color: var(--danger); }
+
+  .card-section {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    margin-bottom: 20px;
+  }
+
+  .card-section .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+
+  .card-section h3 {
+    margin: 0;
+    font-size: 0.9rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+  }
+
+  .card-section h3 .header-hint {
+    text-transform: none;
+    letter-spacing: normal;
+    font-weight: 400;
+    opacity: 0.7;
+    font-size: 0.85em;
+  }
+
+  .disclosure-blurb {
+    color: var(--muted);
+    font-size: 0.85rem;
+    margin: 0 0 14px;
+    line-height: 1.5;
+  }
+
+  .disclosure-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .disclosure-controls select,
+  .disclosure-controls input {
+    background: var(--bg-soft);
+    border: 1px solid var(--panel-border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.88rem;
+    font-family: inherit;
+    outline: none;
+  }
+
+  .disclosure-controls select { flex: 1; min-width: 160px; }
+  .disclosure-controls input { flex: 1.4; min-width: 180px; }
+  .disclosure-controls select:focus,
+  .disclosure-controls input:focus { border-color: var(--accent); }
+
+  #disclosureText { min-height: unset; resize: vertical; }
+
+  .disclosure-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .diff-content {
+    line-height: 1.8;
+    font-size: 0.95rem;
+    color: var(--text);
+    display: none;
+  }
+
+  .diff-content.visible { display: block; }
+
+  .diff-content mark {
+    background: var(--mark-bg);
+    color: var(--accent-2);
+    padding: 1px 4px;
+    border-radius: 4px;
+    font-weight: 600;
+  }
+
+  .diff-empty {
+    color: var(--muted);
+    font-style: italic;
+    font-size: 0.85rem;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 12px;
+  }
+
+  .stat-card {
+    background: var(--bg-soft);
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+    padding: 14px;
+    text-align: center;
+  }
+
+  .stat-card .stat-num {
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: var(--accent-2);
+  }
+
+  .stat-card .stat-label {
+    font-size: 0.72rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin-top: 4px;
+  }
+
+  /* AI-ness score gauge */
+  .ai-score-section {
+    margin-bottom: 14px;
+    padding: 14px 16px;
+    background: var(--bg-soft);
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+  }
+
+  .ai-score-title {
+    font-size: 0.78rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin: 0 0 12px;
+  }
+
+  .ai-score-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .ai-score-block { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+
+  .ai-score-lbl {
+    font-size: 0.70rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .ai-bar-wrap {
+    height: 8px;
+    background: var(--panel-border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .ai-bar {
+    height: 100%;
+    border-radius: 4px;
+    width: 0%;
+    transition: width 0.55s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.55s ease;
+  }
+
+  .ai-score-num {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .ai-score-arrow {
+    font-size: 1.1rem;
+    color: var(--accent-2);
+    flex-shrink: 0;
+    min-width: 24px;
+    text-align: center;
+  }
+
+  .ai-improve {
+    font-size: 0.78rem;
+    font-weight: 600;
+    margin-top: 8px;
+    text-align: right;
+  }
+
+  footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.78rem;
+    margin-top: 30px;
+  }
+
+  @media (max-width: 880px) {
+    .panels { grid-template-columns: 1fr; }
+    header.hero h1 { font-size: 1.9rem; }
+    .controls-bar { flex-direction: column; align-items: stretch; }
+    .actions { justify-content: stretch; }
+    .actions button { flex: 1; justify-content: center; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="hero">
+    <h1>HumanizeAI</h1>
+    <p>Rewrite AI-generated text so it reads like a real person wrote it — fully offline, runs in your browser.</p>
+  </header>
+
+  <div class="controls-bar">
+    <div class="strength-control">
+      <div class="strength-label-row">
+        <span data-level="0">Light</span>
+        <span data-level="1">Medium</span>
+        <span data-level="2">Aggressive</span>
+      </div>
+      <input type="range" id="strengthSlider" min="0" max="2" step="1" value="1" />
+    </div>
+    <div class="tone-control">
+      <label for="toneSelect">Tone</label>
+      <select id="toneSelect">
+        <option value="casual">Casual</option>
+        <option value="professional">Professional</option>
+        <option value="academic">Academic</option>
+      </select>
+    </div>
+    <div class="actions">
+      <button class="btn-primary" id="humanizeBtn">
+        <span class="spinner"></span>
+        <span class="btn-label">Humanize</span>
+      </button>
+      <button class="btn-secondary" id="sampleBtn">Try sample</button>
+      <button class="btn-secondary" id="randomizeBtn">🎲 Re-run</button>
+    </div>
+  </div>
+
+  <main class="panels">
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Input</h2>
+        <span class="count" id="inputCount">0 words · 0 chars</span>
+      </div>
+      <textarea id="inputText" placeholder="Paste your AI-generated text here..."></textarea>
+      <div class="panel-footer">
+        <div class="fk-score" id="inputFkScore"></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Output</h2>
+        <div class="header-actions">
+          <span class="copy-feedback" id="copyFeedback">Copied!</span>
+          <button class="btn-small" id="copyBtn">Copy</button>
+          <button class="btn-small" id="downloadBtn">Download</button>
+        </div>
+      </div>
+      <textarea id="outputText" readonly placeholder="Your humanized text will appear here..."></textarea>
+      <div class="panel-footer">
+        <span class="count" id="outputCount">0 words · 0 chars</span>
+        <div class="fk-score" id="outputFkScore"></div>
+      </div>
+    </section>
+  </main>
+
+  <section class="card-section">
+    <div class="section-header">
+      <h3>Before / After Diff</h3>
+      <button class="btn-small" id="toggleDiffBtn">Show diff</button>
+    </div>
+    <div class="diff-content" id="diffContent">
+      <p class="diff-empty">Run Humanize to see what changed.</p>
+    </div>
+  </section>
+
+  <section class="card-section">
+    <div class="section-header">
+      <h3>Change Stats</h3>
+    </div>
+    <div id="aiScoreSection" class="ai-score-section" style="display:none">
+      <p class="ai-score-title">AI-Ness Score <span style="font-weight:400;text-transform:none;letter-spacing:normal;font-size:0.85em">(higher = sounds more AI-generated)</span></p>
+      <div class="ai-score-row">
+        <div class="ai-score-block">
+          <div class="ai-score-lbl">Before</div>
+          <div class="ai-bar-wrap"><div class="ai-bar" id="aiBarBefore"></div></div>
+          <div class="ai-score-num" id="aiNumBefore">—</div>
+        </div>
+        <div class="ai-score-arrow">→</div>
+        <div class="ai-score-block">
+          <div class="ai-score-lbl">After</div>
+          <div class="ai-bar-wrap"><div class="ai-bar" id="aiBarAfter"></div></div>
+          <div class="ai-score-num" id="aiNumAfter">—</div>
+        </div>
+      </div>
+      <div class="ai-improve" id="aiImprove"></div>
+    </div>
+    <div class="stats-grid" id="statsGrid">
+      <div class="stat-card"><div class="stat-num">0</div><div class="stat-label">Contractions</div></div>
+      <div class="stat-card"><div class="stat-num">0</div><div class="stat-label">Robotic Phrases</div></div>
+      <div class="stat-card"><div class="stat-num">0</div><div class="stat-label">Restructured</div></div>
+      <div class="stat-card"><div class="stat-num">0</div><div class="stat-label">Filler Words</div></div>
+      <div class="stat-card"><div class="stat-num">0</div><div class="stat-label">Passive→Active</div></div>
+      <div class="stat-card"><div class="stat-num">0</div><div class="stat-label">Synonym Swaps</div></div>
+      <div class="stat-card"><div class="stat-num">0</div><div class="stat-label">Punctuation</div></div>
+    </div>
+  </section>
+
+  <section class="card-section">
+    <div class="section-header">
+      <h3>AI-Assistance Disclosure <span class="header-hint">(optional — for coursework &amp; journal submissions)</span></h3>
+    </div>
+    <p class="disclosure-blurb">
+      Many universities and journals now require you to <em>state</em> that AI helped with a draft, rather than hide it.
+      Generate a short, honest disclosure statement to attach to your submission.
+    </p>
+    <div class="disclosure-controls">
+      <select id="disclosureTemplate">
+        <option value="general">General use</option>
+        <option value="academic">Coursework / assignment</option>
+        <option value="journal">Journal submission</option>
+      </select>
+      <input type="text" id="disclosureName" placeholder="Your name (optional)" />
+      <button class="btn-secondary" id="generateDisclosureBtn">Generate statement</button>
+    </div>
+    <textarea id="disclosureText" readonly rows="3" placeholder="Your disclosure statement will appear here..."></textarea>
+    <div class="disclosure-actions">
+      <span class="copy-feedback" id="disclosureCopyFeedback">Copied!</span>
+      <button class="btn-small" id="copyDisclosureBtn">Copy statement</button>
+    </div>
+  </section>
+
+  <footer>HumanizeAI — 100% client-side. Nothing you type ever leaves your browser.</footer>
+</div>
+
+<script>
+/* =========================================================================
+   HumanizeEngine — multi-pass text transformation pipeline.
+   Passes compose differently based on strength (light / medium / aggressive)
+   and tone (casual / professional / academic).
+   ========================================================================= */
+class HumanizeEngine {
+  constructor() {
+    this.contractionPairs = [
+      ['do not', "don't"], ['it is', "it's"], ['they are', "they're"],
+      ['I am', "I'm"], ['cannot', "can't"], ['will not', "won't"],
+      ['would not', "wouldn't"], ['could not', "couldn't"], ['should not', "shouldn't"],
+      ['have not', "haven't"], ['has not', "hasn't"], ['did not', "didn't"],
+      ['is not', "isn't"], ['are not', "aren't"], ['was not', "wasn't"],
+      ['were not', "weren't"], ['you are', "you're"], ['we are', "we're"],
+      ['I will', "I'll"], ['you will', "you'll"], ['we will', "we'll"],
+      ['they will', "they'll"], ['I have', "I've"], ['you have', "you've"],
+      ['we have', "we've"], ['they have', "they've"], ['that is', "that's"],
+      ['there is', "there's"], ['who is', "who's"], ['what is', "what's"],
+      ['let us', "let's"],
+    ];
+
+    // ---- Phrase maps per tone ----
+    // Casual: replace robotic/GPT phrases with conversational alternatives.
+    this.phraseMapCasual = {
+      'in conclusion': ['So basically', 'To wrap things up', 'At the end of the day'],
+      'it is important to note that': ['Worth mentioning —', 'One thing to keep in mind,'],
+      'it must be emphasized that': ['The big thing here is,', 'Really importantly,'],
+      'furthermore': ['Also', 'On top of that', 'Plus'],
+      'moreover': ["What's more", 'And honestly'],
+      'in order to': ['to'],
+      'utilize': ['Use'],
+      'utilizing': ['Using'],
+      'regarding': ['About', 'When it comes to'],
+      'subsequently': ['Then', 'After that'],
+      'nevertheless': ['Still', 'Even so'],
+      'consequently': ['So', 'As a result'],
+      'it should be noted': ['Keep in mind'],
+      'as previously mentioned': ['Like I said'],
+      'in the realm of': ['In'],
+      'delve into': ['Explore', 'Look at', 'Get into'],
+      'leverage': ['Use', 'Take advantage of'],
+      'facilitate': ['Help', 'Make easier'],
+      'commence': ['Start', 'Begin'],
+      'endeavor': ['try'],
+      'optimal': ['Best'],
+      'implemented': ['Used', 'Put in place'],
+      'additionally': ['Also', 'On top of that'],
+      'in addition': ['Also', 'Plus'],
+      'therefore': ['So', "That's why"],
+      'thus': ['So'],
+      'hence': ['So', "That's why"],
+      'it is worth noting that': ['Worth pointing out —', 'Worth noting,'],
+      'as a result of': ['Because of'],
+      'due to the fact that': ['Because'],
+      'in a manner of speaking': ['Sort of'],
+      'with regard to': ['About', 'When it comes to'],
+      'in terms of': ['As for', 'When it comes to'],
+      'a multitude of': ['A lot of', 'Tons of'],
+      'a plethora of': ['A ton of', 'Loads of'],
+      'numerous': ['Many', 'A lot of'],
+      'demonstrate': ['Show'],
+      'demonstrates': ['Shows'],
+      'ascertain': ['Find out', 'Figure out'],
+      'prioritize': ['Focus on'],
+      'enhance': ['Improve', 'Boost'],
+      'robust': ['Strong', 'Solid'],
+      'streamline': ['Simplify', 'Smooth out'],
+      'comprehensive': ['Complete', 'Full', 'Thorough'],
+      'significant': ['Big', 'Major', 'Notable'],
+      'substantial': ['Big', 'Sizable'],
+      'it can be argued that': ['You could say', 'Some would say'],
+      'this suggests that': ['This means', 'This hints that'],
+      'in summary': ['To sum up', 'Long story short'],
+      'to summarize': ['In short', 'Basically'],
+      'overall': ['All in all', 'On the whole'],
+      'first and foremost': ['First off', 'First things first'],
+      'last but not least': ['Finally', 'And lastly'],
+      'at this point in time': ['Right now', 'At this point'],
+      'in light of': ['Given', 'Because of'],
+      'take into consideration': ['Consider', 'Think about'],
+      'plays a vital role': ['Matters a lot', 'Is key'],
+      'garner': ['Get', 'Gain'],
+      'bolster': ['Strengthen', 'Boost'],
+      'underscore': ['Highlight', 'Stress'],
+      'pertaining to': ['About', 'Related to'],
+      'a wide range of': ['Lots of', 'All kinds of'],
+      'in the event that': ['if'],
+      'on a daily basis': ['Daily', 'Every day'],
+      'for the purpose of': ['to', 'for'],
+      'it goes without saying': ['Obviously', 'Clearly'],
+      'needless to say': ['Of course'],
+      'as a matter of fact': ['Actually', 'In fact'],
+      'for all intents and purposes': ['Essentially', 'Basically'],
+      'in the near future': ['Soon', 'Before long'],
+      'on the other hand': ['Then again', 'But'],
+      'in spite of': ['Despite', 'Even though'],
+      'notwithstanding': ['Despite', 'Even so'],
+      'henceforth': ['From now on', 'Going forward'],
+      'in lieu of': ['instead of'],
+      'incumbent upon': ['Up to'],
+      'wherein': ['Where', 'In which'],
+      'it must be noted that': ['Worth knowing —', 'One important thing —'],
+      'exhibit': ['Show', 'Display'],
+      'exhibits': ['Shows', 'Displays'],
+      'encompasses': ['Covers', 'Includes'],
+      'necessitate': ['Require'],
+      'necessitates': ['Requires'],
+      'paramount': ['Most important', 'Top priority'],
+      'in essence': ['Basically', 'At heart'],
+      'culminates in': ['Ends in', 'Results in'],
+      'by virtue of': ['Because of', 'Thanks to'],
+      'in the context of': ['When it comes to', 'Within'],
+      'elucidate': ['Explain', 'Clarify'],
+      'elucidates': ['Explains', 'Clarifies'],
+      'expound': ['Explain', 'Elaborate on'],
+      'expounds': ['Explains', 'Elaborates on'],
+      'disseminate': ['Share', 'Spread'],
+      'disseminates': ['Shares', 'Spreads'],
+      'conceptualize': ['Think about', 'Picture'],
+      'operationalize': ['Put into practice', 'Implement'],
+      'contextualize': ['Put in context', 'Frame'],
+      'hypothesize': ['Suggest', 'Propose'],
+      'extrapolate': ['Guess from', 'Project'],
+    };
+
+    // Professional: business-friendly, keeps some formality, strips the worst AI jargon.
+    this.phraseMapProfessional = {
+      'in conclusion': ['To wrap up', 'In closing', 'To summarize'],
+      'it is important to note that': ['Please note that', 'Importantly,'],
+      'it must be emphasized that': ['To emphasize,', 'It is critical that'],
+      'furthermore': ['Additionally', 'Also'],
+      'moreover': ['Additionally', "What's more"],
+      'in order to': ['to'],
+      'utilize': ['Use'],
+      'utilizing': ['Using'],
+      'regarding': ['Regarding', 'About'],
+      'subsequently': ['After that', 'Next'],
+      'nevertheless': ['However', 'Even so'],
+      'consequently': ['As a result', 'Therefore'],
+      'it should be noted': ['Please note'],
+      'as previously mentioned': ['As noted earlier'],
+      'in the realm of': ['In'],
+      'delve into': ['Look into', 'Explore'],
+      'leverage': ['Use', 'Make use of'],
+      'facilitate': ['Enable', 'Help'],
+      'commence': ['Begin', 'Start'],
+      'endeavor': ['work', 'strive'],
+      'optimal': ['Best', 'Most effective'],
+      'implemented': ['Put in place', 'Applied'],
+      'additionally': ['Also', 'Additionally'],
+      'in addition': ['Also', 'In addition'],
+      'therefore': ['Therefore', 'So'],
+      'thus': ['So', 'As a result'],
+      'hence': ['Therefore', 'So'],
+      'it is worth noting that': ['Please note that', 'Worth noting,'],
+      'as a result of': ['Because of', 'Due to'],
+      'due to the fact that': ['Because', 'Since'],
+      'with regard to': ['Regarding', 'About'],
+      'in terms of': ['Regarding', 'For'],
+      'a multitude of': ['Many', 'Numerous'],
+      'a plethora of': ['Many', 'A large number of'],
+      'numerous': ['Many', 'Several'],
+      'demonstrate': ['Show', 'Demonstrate'],
+      'demonstrates': ['Shows', 'Demonstrates'],
+      'ascertain': ['Determine', 'Find out'],
+      'prioritize': ['Prioritize', 'Focus on'],
+      'enhance': ['Improve', 'Enhance'],
+      'robust': ['Strong', 'Comprehensive'],
+      'streamline': ['Simplify', 'Streamline'],
+      'comprehensive': ['Thorough', 'Complete'],
+      'significant': ['Significant', 'Substantial'],
+      'substantial': ['Substantial', 'Significant'],
+      'it can be argued that': ['One could argue that', 'It could be argued'],
+      'this suggests that': ['This indicates that', 'This shows that'],
+      'in summary': ['In summary', 'To summarize'],
+      'to summarize': ['To summarize', 'In short'],
+      'overall': ['Overall', 'In general'],
+      'first and foremost': ['First', 'Most importantly'],
+      'last but not least': ['Finally', 'Lastly'],
+      'at this point in time': ['Currently', 'At this time'],
+      'in light of': ['Given', 'In light of'],
+      'take into consideration': ['Consider', 'Take into account'],
+      'plays a vital role': ['Plays a key role', 'Is important'],
+      'garner': ['Gain', 'Secure'],
+      'bolster': ['Strengthen', 'Support'],
+      'underscore': ['Highlight', 'Emphasize'],
+      'pertaining to': ['Relating to', 'About'],
+      'a wide range of': ['A range of', 'Various'],
+      'in the event that': ['If', 'Should'],
+      'on a daily basis': ['Daily', 'On a daily basis'],
+      'for the purpose of': ['to', 'for'],
+      'it goes without saying': ['Clearly', 'Needless to say'],
+      'as a matter of fact': ['In fact', 'Actually'],
+      'for all intents and purposes': ['Essentially', 'Effectively'],
+      'in the near future': ['Soon', 'In the near term'],
+      'on the other hand': ['On the other hand', 'However'],
+      'in spite of': ['Despite', 'In spite of'],
+      'notwithstanding': ['Despite', 'Regardless'],
+      'henceforth': ['Going forward', 'From now on'],
+      'in lieu of': ['Instead of', 'In place of'],
+      'in essence': ['Essentially', 'In essence'],
+      'by virtue of': ['By means of', 'Due to'],
+      'in the context of': ['In the context of', 'Regarding'],
+      'exhibit': ['Show', 'Display'],
+      'exhibits': ['Shows', 'Displays'],
+      'encompasses': ['Covers', 'Includes'],
+      'necessitate': ['Require'],
+      'necessitates': ['Requires'],
+      'paramount': ['Critical', 'Top priority'],
+      'culminates in': ['Results in', 'Leads to'],
+    };
+
+    // Academic: removes GPT jargon while keeping formal register.
+    // Does NOT replace good academic words like "furthermore", "consequently", etc.
+    this.phraseMapAcademic = {
+      'in conclusion': ['To conclude', 'In summary', 'In closing'],
+      'it is important to note that': ['Notably,', 'It is worth noting that'],
+      'it must be emphasized that': ['It is important to note that', 'Crucially,'],
+      'in order to': ['to'],
+      'in the realm of': ['In the field of', 'Within'],
+      'delve into': ['examine', 'investigate', 'analyze'],
+      'leverage': ['apply', 'employ', 'use'],
+      'facilitate': ['enable', 'support', 'aid'],
+      'commence': ['begin', 'initiate'],
+      'endeavor': ['attempt'],
+      'implemented': ['applied', 'employed', 'carried out'],
+      'in terms of': ['with respect to', 'regarding'],
+      'a multitude of': ['a range of', 'numerous', 'various'],
+      'a plethora of': ['an abundance of', 'numerous', 'a variety of'],
+      'demonstrate': ['illustrate', 'indicate'],
+      'demonstrates': ['illustrates', 'indicates'],
+      'ascertain': ['determine', 'establish', 'identify'],
+      'enhance': ['improve', 'strengthen'],
+      'streamline': ['optimize', 'refine'],
+      'it can be argued that': ['One could argue that', 'It may be argued that'],
+      'this suggests that': ['This indicates that', 'This implies that'],
+      'to summarize': ['In summary', 'To conclude'],
+      'first and foremost': ['Primarily', 'Most importantly'],
+      'last but not least': ['Finally', 'Lastly'],
+      'at this point in time': ['Currently', 'At present'],
+      'take into consideration': ['consider', 'account for'],
+      'plays a vital role': ['is crucial', 'plays a key role'],
+      'garner': ['obtain', 'acquire'],
+      'pertaining to': ['relating to', 'concerning'],
+      'in the event that': ['If', 'Should'],
+      'for the purpose of': ['to', 'in order to'],
+      'for all intents and purposes': ['Essentially', 'In effect'],
+      'in essence': ['Fundamentally', 'In principle'],
+      'by virtue of': ['By means of', 'As a result of'],
+      'in the context of': ['Within the context of', 'With regard to'],
+      'exhibit': ['display', 'present'],
+      'exhibits': ['displays', 'presents'],
+      'encompasses': ['comprises', 'includes', 'covers'],
+      'necessitate': ['require', 'demand'],
+      'necessitates': ['requires', 'demands'],
+      'paramount': ['critical', 'of primary importance', 'essential'],
+      'culminates in': ['results in', 'leads to'],
+      'as previously mentioned': ['As noted above', 'As discussed earlier'],
+      'as a matter of fact': ['In fact', 'Indeed'],
+      'it goes without saying': ['Evidently', 'Clearly'],
+      'due to the fact that': ['Because', 'Given that', 'Since'],
+      'in light of': ['Given', 'In view of'],
+      'bolster': ['strengthen', 'support', 'reinforce'],
+      'underscore': ['emphasize', 'highlight'],
+      'notwithstanding': ['Despite', 'Nevertheless'],
+      'henceforth': ['Hereafter', 'Subsequently'],
+      'in lieu of': ['Instead of', 'In place of'],
+      'optimal': ['most effective', 'best'],
+      'robust': ['comprehensive', 'thorough', 'sound'],
+      'elucidate': ['explain', 'clarify'],
+      'elucidates': ['explains', 'clarifies'],
+      'expound': ['explain', 'elaborate on'],
+      'conceptualize': ['conceptualize', 'theorize about'],
+      'operationalize': ['apply', 'implement'],
+      'disseminate': ['distribute', 'communicate'],
+      'it should be noted': ['Notably,', 'It is worth noting that'],
+    };
+
+    // Synonym map — used in pass 6 for variety.
+    this.synonymMap = {
+      important: ['key', 'crucial', 'major'],
+      // "proves" excluded — "shows" and "proves" have different epistemic weight
+      shows: ['reveals', 'highlights', 'points to', 'indicates'],
+      help: ['support', 'assist', 'make it easier'],
+      make: ['create', 'build', 'put together'],
+      good: ['solid', 'strong', 'decent', 'great'],
+      bad: ['poor', 'weak', 'not great'],
+      very: ['really', 'pretty', 'quite', 'fairly'],
+      big: ['large', 'huge', 'major', 'sizable'],
+      small: ['little', 'minor', 'tiny'],
+      easy: ['simple', 'straightforward', 'not hard'],
+      hard: ['tough', 'difficult', 'challenging'],
+      fast: ['quick', 'speedy', 'rapid'],
+      slow: ['sluggish', 'unhurried'],
+      different: ['distinct', 'unique', 'varied'],
+      many: ['a lot of', 'numerous', 'plenty of'],
+      great: ['awesome', 'fantastic', 'excellent'],
+      interesting: ['intriguing', 'fascinating', 'compelling'],
+      problem: ['issue', 'trouble', 'challenge'],
+      idea: ['thought', 'concept', 'notion'],
+      result: ['outcome', 'upshot', 'takeaway'],
+      change: ['shift', 'tweak', 'adjustment'],
+      increase: ['boost', 'rise', 'uptick'],
+      decrease: ['drop', 'decline', 'dip'],
+      start: ['begin', 'kick off', 'launch'],
+      end: ['finish', 'wrap up', 'close out'],
+      large: ['big', 'sizable', 'substantial'],
+      happy: ['glad', 'pleased', 'upbeat'],
+      difficult: ['tough', 'tricky', 'hard'],
+      simple: ['easy', 'straightforward', 'basic'],
+      clear: ['obvious', 'evident', 'plain'],
+      strong: ['powerful', 'solid', 'robust'],
+      weak: ['feeble', 'shaky', 'flimsy'],
+      real: ['genuine', 'actual', 'true'],
+      nice: ['pleasant', 'kind', 'decent'],
+      new: ['fresh', 'novel', 'recent'],
+      old: ['dated', 'outdated', 'aging'],
+      // "use" omitted — ambiguous as noun vs. verb; replacements don't hold in both roles
+      need: ['require', 'call for', 'demand'],
+      find: ['discover', 'uncover', 'locate'],
+      create: ['build', 'develop', 'craft'],
+      improve: ['boost', 'enhance', 'refine'],
+      reduce: ['cut', 'lower', 'trim'],
+      provide: ['offer', 'supply', 'give'],
+      ensure: ['make sure', 'guarantee', 'confirm'],
+      allow: ['enable', 'let', 'permit'],
+      require: ['need', 'demand', 'call for'],
+      consider: ['think about', 'weigh', 'look at'],
+      support: ['back', 'help', 'assist'],
+      include: ['cover', 'bring in', 'feature'],
+      focus: ['zero in', 'concentrate', 'target'],
+      achieve: ['reach', 'hit', 'accomplish'],
+      approach: ['method', 'way', 'strategy'],
+      impact: ['effect', 'influence', 'mark'],
+      address: ['tackle', 'handle', 'deal with'],
+      highlight: ['point out', 'flag', 'stress'],
+      maintain: ['keep', 'hold', 'sustain'],
+      specific: ['particular', 'exact', 'certain'],
+      various: ['different', 'diverse', 'several'],
+      current: ['present', 'existing', 'today\'s'],
+      effective: ['successful', 'powerful', 'capable'],
+      possible: ['feasible', 'doable', 'realistic'],
+      likely: ['probable', 'expected', 'apt'],
+      clear: ['plain', 'evident', 'obvious'],
+      major: ['big', 'key', 'significant'],
+      key: ['main', 'central', 'core'],
+      long: ['extended', 'lengthy', 'prolonged'],
+      short: ['brief', 'quick', 'concise'],
+    };
+
+    this.fillers = ['basically', 'actually', 'honestly', 'really', 'pretty much',
+                     'kind of', 'sort of', 'you know', 'to be fair', 'at least'];
+
+    this.sentenceStarters = ['Look, ', "Here's the thing — ", 'Honestly, ', 'The truth is, '];
+
+    this.resetStats();
+  }
+
+  resetStats() {
+    this.stats = {
+      contractions: 0, phrases: 0,
+      sentenceSplits: 0, sentenceMerges: 0, sentenceStarters: 0,
+      fillers: 0, passive: 0, synonyms: 0, punctuation: 0,
+    };
+  }
+
+  escapeRegex(str) { return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+
+  matchCase(source, target) {
+    if (!source) return target;
+    if (source === source.toUpperCase() && source !== source.toLowerCase()) return target.toUpperCase();
+    if (source[0] === source[0].toUpperCase()) return target.charAt(0).toUpperCase() + target.slice(1);
+    // Source starts lowercase → match that on target (catches mid-sentence phrase swaps
+    // where the replacement string has a stray capital, e.g. "comprehensive" → "Full")
+    return target.charAt(0).toLowerCase() + target.slice(1);
+  }
+
+  capitalizeFirst(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+  lowerFirst(s) { return s ? s.charAt(0).toLowerCase() + s.slice(1) : s; }
+  ensureEndPunctuation(s) { return /[.!?]$/.test(s.trim()) ? s : s + '.'; }
+  stripEndPunctuation(s) { return s.replace(/[.!?]+\s*$/, ''); }
+
+  splitSentences(text) {
+    // Protect abbreviation periods so the sentence-boundary regex doesn't
+    // mis-split on "Dr. Smith" or "e.g. cost". The internal period in "e.g."
+    // must also be guarded — JS String.match() silently drops unmatched text,
+    // which was causing "e.g." to delete everything before it in the output.
+    const placeholder = ' ';
+    const abbrevRe = /\b(Mr|Mrs|Ms|Dr|Prof|St|Jr|Sr|vs|etc|e\.g|i\.e)\.(?=\s)/gi;
+    const guarded = text.replace(abbrevRe, (m) => m.split('.').join(placeholder));
+    const matches = guarded.match(/[^.!?]+[.!?]+(?=\s|$)|[^.!?]+$/g);
+    const sentences = matches
+      ? matches.map((s) => s.trim()).filter(Boolean)
+      : (guarded.trim() ? [guarded.trim()] : []);
+    return sentences.map((s) => s.split(placeholder).join('.'));
+  }
+
+  // Vowel-cluster syllable count — fast approximation for readability scoring.
+  countSyllables(word) {
+    const w = word.toLowerCase().replace(/[^a-z]/g, '');
+    if (!w) return 0;
+    const groups = w.match(/[aeiouy]+/g);
+    let count = groups ? groups.length : 1;
+    if (w.endsWith('e') && count > 1) count--;
+    return Math.max(1, count);
+  }
+
+  // Flesch Reading Ease + Kincaid Grade Level for a block of text.
+  fleschKincaid(text) {
+    const trimmed = text.trim();
+    if (!trimmed) return null;
+    const words = trimmed.split(/\s+/).filter(Boolean);
+    if (!words.length) return null;
+    const sentences = this.splitSentences(trimmed);
+    if (!sentences.length) return null;
+    const syllables = words.reduce((sum, w) => sum + this.countSyllables(w), 0);
+    const avgSL = words.length / sentences.length;
+    const avgSW = syllables / words.length;
+    const ease = Math.round(206.835 - 1.015 * avgSL - 84.6 * avgSW);
+    const grade = Math.round(0.39 * avgSL + 11.8 * avgSW - 15.59);
+    return { ease: Math.max(0, Math.min(100, ease)), grade: Math.max(1, grade) };
+  }
+
+  /* ---- Pass 1: contractions ---- */
+  pass1_contractions(text) {
+    let result = text;
+    for (const [phrase, replacement] of this.contractionPairs) {
+      const re = new RegExp('\\b' + this.escapeRegex(phrase) + '\\b', 'gi');
+      result = result.replace(re, (match) => { this.stats.contractions++; return this.matchCase(match, replacement); });
+    }
+    return result;
+  }
+
+  /* ---- Pass 2: robotic phrases ---- */
+  pass2_roboticPhrases(text, phraseMap) {
+    let result = text;
+    const phrases = Object.keys(phraseMap).sort((a, b) => b.length - a.length);
+    for (const phrase of phrases) {
+      const re = new RegExp('\\b' + this.escapeRegex(phrase) + '\\b', 'gi');
+      const options = phraseMap[phrase];
+      result = result.replace(re, (match) => {
+        this.stats.phrases++;
+        const choice = options[Math.floor(Math.random() * options.length)];
+        return this.matchCase(match, choice);
+      });
+    }
+    return result;
+  }
+
+  /* ---- Pass 3: sentence structure ---- */
+  pass3_sentenceStructure(text, strength, tone) {
+    let sentences = this.splitSentences(text);
+    const conjunctions = ['and', 'but', 'which', 'that', 'because'];
+    const split = [];
+    for (const s of sentences) {
+      const words = s.split(/\s+/).filter(Boolean);
+      if (words.length > 25) {
+        let splitIndex = -1;
+        const lo = 10, hi = words.length - 5;
+        for (let i = lo; i < hi; i++) {
+          if (conjunctions.includes(words[i].toLowerCase().replace(/[.,!?]/g, ''))) { splitIndex = i; break; }
+        }
+        if (splitIndex !== -1) {
+          split.push(this.ensureEndPunctuation(words.slice(0, splitIndex).join(' ')));
+          split.push(this.ensureEndPunctuation(this.capitalizeFirst(words.slice(splitIndex + 1).join(' '))));
+          this.stats.sentenceSplits++;
+          continue;
+        }
+      }
+      split.push(s);
+    }
+    sentences = split;
+
+    const wc = (s) => s.split(/\s+/).filter(Boolean).length;
+    const merged = [];
+    let i = 0;
+    while (i < sentences.length) {
+      if (i + 2 < sentences.length && wc(sentences[i]) < 8 && wc(sentences[i + 1]) < 8 && wc(sentences[i + 2]) < 8) {
+        const connector = Math.random() < 0.5 ? ', and ' : '; ';
+        merged.push(this.stripEndPunctuation(sentences[i]) + connector + this.lowerFirst(this.stripEndPunctuation(sentences[i + 1])) + '.');
+        merged.push(sentences[i + 2]);
+        this.stats.sentenceMerges++;
+        i += 3;
+      } else { merged.push(sentences[i]); i++; }
+    }
+    sentences = merged;
+
+    // Casual sentence openers are inappropriate in academic/professional writing
+    if (tone === 'casual') {
+      const prob = strength === 'aggressive' ? 0.3 : 0.15;
+      sentences = sentences.map((s) => {
+        if (this.sentenceStarters.some((st) => s.startsWith(st)) || Math.random() >= prob) return s;
+        const starter = this.sentenceStarters[Math.floor(Math.random() * this.sentenceStarters.length)];
+        this.stats.sentenceStarters++;
+        return starter + this.lowerFirst(s);
+      });
+    }
+    return sentences.join(' ');
+  }
+
+  /* ---- Pass 4: filler words ---- */
+  pass4_fillerWords(text, strength) {
+    let sentences = this.splitSentences(text);
+    const prob = strength === 'aggressive' ? 0.2 : 0.1;
+    sentences = sentences.map((s) => {
+      if (Math.random() >= prob) return s;
+      const filler = this.fillers[Math.floor(Math.random() * this.fillers.length)];
+      if (Math.random() < 0.5 && typeof nlp === 'function') {
+        try {
+          const adjs = nlp(s).match('#Adjective').out('array');
+          if (adjs.length) {
+            this.stats.fillers++;
+            return s.replace(new RegExp('\\b' + this.escapeRegex(adjs[0]) + '\\b', 'i'), filler + ' ' + adjs[0]);
+          }
+        } catch (e) { }
+      }
+      this.stats.fillers++;
+      return this.capitalizeFirst(filler) + ', ' + this.lowerFirst(s);
+    });
+    return sentences.join(' ');
+  }
+
+  /* ---- Pass 5: passive → active voice ---- */
+  pass5_passiveVoice(text) {
+    // Capture noun phrases (article + up to 2 modifiers + head noun) at clause boundaries.
+    // Restricted to was/were/been — present-tense passives (is/are/being) can't be
+    // safely reconjugated without morphological analysis, so they're left alone.
+    const phrase = '(?:(?:the|a|an)\\s+)?(?:\\w+\\s+){0,2}\\w+';
+    const re = new RegExp(
+      `(^|[.!?;,]\\s+)(${phrase})\\s+(?:was|were|been)\\s+(\\w+ed)\\s+by\\s+(${phrase})`,
+      'gi'
+    );
+    const relativePronouns = new Set(['which', 'who', 'that', 'whom']);
+    return text.replace(re, (match, lead, subjectPhrase, verb, agentPhrase) => {
+      if (relativePronouns.has(subjectPhrase.trim().toLowerCase())) return match;
+      this.stats.passive++;
+      const startsNew = lead === '' || /[.!?]/.test(lead);
+      const opener = startsNew ? this.capitalizeFirst(agentPhrase) : this.lowerFirst(agentPhrase);
+      return lead + `${opener} ${verb} ${this.lowerFirst(subjectPhrase)}`;
+    });
+  }
+
+  /* ---- Pass 6: synonym variation ---- */
+  pass6_synonymVariation(text) {
+    let result = text;
+    for (const [word, options] of Object.entries(this.synonymMap)) {
+      const re = new RegExp('\\b' + this.escapeRegex(word) + '\\b', 'gi');
+      result = result.replace(re, (match) => {
+        if (Math.random() < 0.4) {
+          this.stats.synonyms++;
+          return this.matchCase(match, options[Math.floor(Math.random() * options.length)]);
+        }
+        return match;
+      });
+    }
+    return result;
+  }
+
+  /* ---- Pass 7: punctuation humanization ---- */
+  pass7_punctuation(text) {
+    let result = text;
+    result = result.replace(/—/g, (m) => { if (Math.random() < 0.5) { this.stats.punctuation++; return ' - '; } return m; });
+    result = result.replace(/(\.\s+)([A-Z])/g, (m, sep, letter) => {
+      if (Math.random() < 0.08) { this.stats.punctuation++; return sep + '... ' + letter.toLowerCase(); }
+      return m;
+    });
+    const lines = result.split('\n');
+    const out = [];
+    let bullets = [];
+    const flush = () => {
+      if (!bullets.length) return;
+      if (bullets.length === 1) { out.push(this.ensureEndPunctuation(bullets[0])); }
+      else { const last = bullets.pop(); out.push(bullets.join(', ') + ', and ' + last + '.'); this.stats.punctuation++; }
+      bullets = [];
+    };
+    for (const line of lines) {
+      const m = line.match(/^\s*[-•*]\s+(.*)/);
+      if (m) { bullets.push(m[1].trim()); } else { flush(); out.push(line); }
+    }
+    flush();
+    return out.join('\n');
+  }
+
+  /* ---- Grammar safety net: a/an agreement ---- */
+  isVowelSound(word) {
+    const lower = word.toLowerCase();
+    const consonantExc = ['one','once','user','uniform','unicorn','union','united','use','useful','unique','university','european'];
+    const vowelExc = ['hour','honest','honor','heir'];
+    if (consonantExc.some((w) => lower.startsWith(w))) return false;
+    if (vowelExc.some((w) => lower.startsWith(w))) return true;
+    return /^[aeiou]/.test(lower);
+  }
+
+  fixArticleAgreement(text) {
+    return text.replace(/\b(a|an)\s+(\w+)/gi, (match, article, word) => {
+      const correct = this.isVowelSound(word) ? 'an' : 'a';
+      return this.matchCase(article, correct) + ' ' + word;
+    });
+  }
+
+  /* ---- AI-ness heuristic score (0 = very human, 100 = very AI) ---- */
+  // Combines five independent signals: robotic phrase density, average sentence
+  // length, sentence-length uniformity, contraction absence, and passive-voice rate.
+  computeAiScore(text) {
+    const trimmed = text.trim();
+    if (!trimmed) return null;
+    const words = trimmed.split(/\s+/).filter(Boolean);
+    if (words.length < 10) return null;
+    const wordCount = words.length;
+    let score = 0;
+
+    // 1. Robotic phrase density — max 40 pts
+    // One robotic phrase per 20 words saturates this component.
+    const allPhrases = Object.keys(this.phraseMapCasual);
+    let phraseHits = 0;
+    for (const phrase of allPhrases) {
+      const re = new RegExp('\\b' + this.escapeRegex(phrase) + '\\b', 'gi');
+      const m = trimmed.match(re);
+      if (m) phraseHits += m.length;
+    }
+    score += Math.min(40, (phraseHits / wordCount) * 800);
+
+    // 2. Average sentence length — max 25 pts
+    // Avg ≤12 words → 0 pts; avg ≥25 words → 25 pts.
+    const sentences = this.splitSentences(trimmed);
+    const avgSL = wordCount / Math.max(1, sentences.length);
+    score += Math.min(25, Math.max(0, (avgSL - 12) * 1.92));
+
+    // 3. Sentence-length uniformity — max 15 pts
+    // AI text has very consistent sentence lengths (low std-dev).
+    if (sentences.length >= 3) {
+      const lens = sentences.map((s) => s.split(/\s+/).filter(Boolean).length);
+      const mean = lens.reduce((a, b) => a + b, 0) / lens.length;
+      const stdDev = Math.sqrt(lens.reduce((sum, l) => sum + (l - mean) ** 2, 0) / lens.length);
+      score += Math.max(0, Math.min(15, 15 - stdDev * 1.5));
+    }
+
+    // 4. Contraction absence — max 10 pts
+    // Humans write "don't"; AI writes "do not".
+    const cRe = /\b(?:don't|doesn't|isn't|aren't|wasn't|weren't|haven't|hasn't|didn't|won't|wouldn't|couldn't|shouldn't|it's|I'm|you're|we're|they're|I'll|you'll|we'll|they'll|I've|you've|we've|they've|that's|there's|who's|what's|let's|can't)\b/gi;
+    const cDensity = ((trimmed.match(cRe) || []).length / wordCount) * 100;
+    score += Math.max(0, 10 - cDensity * 3.33);
+
+    // 5. Passive voice rate — max 10 pts
+    const passiveCount = (trimmed.match(/\b(?:was|were|been)\s+\w+ed\s+by\b/gi) || []).length;
+    score += Math.min(10, passiveCount * 3.5);
+
+    return Math.round(Math.min(100, Math.max(0, score)));
+  }
+
+  /* ---- Pipeline ---- */
+  // strength: 'light' | 'medium' | 'aggressive'
+  // tone:     'casual' | 'professional' | 'academic'
+  //
+  // Tone affects:
+  //   academic     — skips contractions (inappropriate in formal writing);
+  //                  skips fillers; uses academic-register phrase alternatives
+  //   professional — keeps contractions; skips fillers except at aggressive;
+  //                  uses business-register phrase alternatives
+  //   casual       — all passes active; most informal vocabulary
+  humanize(text, strength, tone = 'casual') {
+    this.resetStats();
+    let result = text;
+
+    if (tone !== 'academic') result = this.pass1_contractions(result);
+
+    const phraseMap = tone === 'academic' ? this.phraseMapAcademic
+                    : tone === 'professional' ? this.phraseMapProfessional
+                    : this.phraseMapCasual;
+    result = this.pass2_roboticPhrases(result, phraseMap);
+
+    if (strength !== 'light') {
+      result = this.pass3_sentenceStructure(result, strength, tone);
+      if (tone === 'casual' || (tone === 'professional' && strength === 'aggressive')) {
+        result = this.pass4_fillerWords(result, strength);
+      }
+    }
+
+    if (strength === 'aggressive') result = this.pass5_passiveVoice(result);
+
+    if (strength !== 'light') result = this.pass6_synonymVariation(result);
+
+    if (strength === 'aggressive') result = this.pass7_punctuation(result);
+
+    result = this.fixArticleAgreement(result);
+    return { text: result, stats: { ...this.stats } };
+  }
+}
+
+/* =========================================================================
+   UI wiring
+   ========================================================================= */
+(function () {
+  const engine = new HumanizeEngine();
+
+  const SAMPLES = [
+    {
+      tone: 'casual',
+      text: `It is important to note that in the realm of modern education, the utilization of technology plays a vital role in enhancing student outcomes. Furthermore, it should be noted that implementing comprehensive digital tools facilitates a more robust learning environment. Consequently, educators must endeavor to leverage these resources in order to ascertain the optimal methodologies for student engagement. Moreover, it can be argued that a multitude of studies demonstrate that technology-assisted learning yields significant improvements in academic performance. In conclusion, the paramount objective remains to streamline educational processes and bolster student achievement across all demographics.`,
+    },
+    {
+      tone: 'academic',
+      text: `The utilization of machine learning methodologies in biomedical research has demonstrated considerable efficacy in the ascertainment of diagnostic patterns. Consequently, it is paramount that researchers endeavor to implement comprehensive validation frameworks in order to facilitate robust model evaluation. Furthermore, it should be noted that the dissemination of such methodologies necessitates a multitude of ethical considerations pertaining to data privacy and algorithmic bias. A plethora of studies underscore the significance of transparency in AI-assisted diagnostics. In conclusion, the optimal trajectory for this domain involves the leverage of interdisciplinary collaboration to bolster the development of equitable and comprehensive healthcare solutions.`,
+    },
+    {
+      tone: 'professional',
+      text: `I am reaching out to discuss the implementation of a comprehensive strategy to enhance our operational efficiency. It is important to note that leveraging our existing resources will be paramount in order to facilitate the successful execution of this initiative. Furthermore, it should be noted that all stakeholders must endeavor to prioritize collaboration and maintain a robust communication framework. Subsequently, we will utilize data-driven insights to ascertain the most optimal course of action. Consequently, I would like to take into consideration scheduling a meeting at your earliest convenience to delve into the specifics of this matter.`,
+    },
+  ];
+  let sampleIndex = 0;
+
+  const inputText     = document.getElementById('inputText');
+  const outputText    = document.getElementById('outputText');
+  const inputCount    = document.getElementById('inputCount');
+  const outputCount   = document.getElementById('outputCount');
+  const humanizeBtn   = document.getElementById('humanizeBtn');
+  const randomizeBtn  = document.getElementById('randomizeBtn');
+  const sampleBtn     = document.getElementById('sampleBtn');
+  const copyBtn       = document.getElementById('copyBtn');
+  const downloadBtn   = document.getElementById('downloadBtn');
+  const copyFeedback  = document.getElementById('copyFeedback');
+  const strengthSlider = document.getElementById('strengthSlider');
+  const toneSelect    = document.getElementById('toneSelect');
+  const strengthLabels = document.querySelectorAll('.strength-label-row span');
+  const toggleDiffBtn = document.getElementById('toggleDiffBtn');
+  const diffContent   = document.getElementById('diffContent');
+  const statsGrid     = document.getElementById('statsGrid');
+  const inputFkScore  = document.getElementById('inputFkScore');
+  const outputFkScore = document.getElementById('outputFkScore');
+  const aiScoreSection = document.getElementById('aiScoreSection');
+  const aiBarBefore   = document.getElementById('aiBarBefore');
+  const aiBarAfter    = document.getElementById('aiBarAfter');
+  const aiNumBefore   = document.getElementById('aiNumBefore');
+  const aiNumAfter    = document.getElementById('aiNumAfter');
+  const aiImprove     = document.getElementById('aiImprove');
+
+  const strengthLevels = ['light', 'medium', 'aggressive'];
+  const currentStrength = () => strengthLevels[Number(strengthSlider.value)];
+  const currentTone = () => toneSelect.value;
+
+  function updateStrengthLabels() {
+    const idx = Number(strengthSlider.value);
+    strengthLabels.forEach((el) => el.classList.toggle('active', Number(el.dataset.level) === idx));
+  }
+
+  function countText(str) {
+    const trimmed = str.trim();
+    const words = trimmed ? trimmed.split(/\s+/).filter(Boolean).length : 0;
+    return `${words} word${words === 1 ? '' : 's'} · ${str.length} char${str.length === 1 ? '' : 's'}`;
+  }
+
+  function fkLabel(ease) {
+    if (ease >= 90) return 'Very Easy';
+    if (ease >= 80) return 'Easy';
+    if (ease >= 70) return 'Fairly Easy';
+    if (ease >= 60) return 'Standard';
+    if (ease >= 50) return 'Fairly Difficult';
+    if (ease >= 30) return 'Difficult';
+    return 'Very Complex';
+  }
+
+  function renderFk(el, score, delta) {
+    if (!score) { el.innerHTML = ''; return; }
+    let html = `<span>Readability <span class="fk-val">${score.ease}</span></span>` +
+               `<span class="fk-sep">·</span>` +
+               `<span>${fkLabel(score.ease)}</span>` +
+               `<span class="fk-sep">·</span>` +
+               `<span>Grade <span class="fk-val">${score.grade}</span></span>`;
+    if (delta != null && delta !== 0) {
+      const sign = delta > 0 ? '+' : '';
+      html += `<span class="fk-change ${delta > 0 ? 'up' : 'down'}">${sign}${delta} ease</span>`;
+    }
+    el.innerHTML = html;
+  }
+
+  let lastInputFk = null;
+
+  function updateCounts() {
+    inputCount.textContent = countText(inputText.value);
+    outputCount.textContent = countText(outputText.value);
+
+    const inScore = engine.fleschKincaid(inputText.value);
+    lastInputFk = inScore;
+    renderFk(inputFkScore, inScore, null);
+
+    const outScore = engine.fleschKincaid(outputText.value);
+    const delta = (outScore && lastInputFk) ? outScore.ease - lastInputFk.ease : null;
+    renderFk(outputFkScore, outScore, delta);
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  function diffWords(oldWords, newWords) {
+    const m = oldWords.length, n = newWords.length;
+    const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+    for (let i = m - 1; i >= 0; i--) {
+      for (let j = n - 1; j >= 0; j--) {
+        dp[i][j] = oldWords[i].toLowerCase() === newWords[j].toLowerCase()
+          ? dp[i + 1][j + 1] + 1
+          : Math.max(dp[i + 1][j], dp[i][j + 1]);
+      }
+    }
+    const result = [];
+    let i = 0, j = 0;
+    while (i < m && j < n) {
+      if (oldWords[i].toLowerCase() === newWords[j].toLowerCase()) {
+        result.push({ word: newWords[j], changed: false }); i++; j++;
+      } else if (dp[i + 1][j] >= dp[i][j + 1]) { i++; }
+      else { result.push({ word: newWords[j], changed: true }); j++; }
+    }
+    while (j < n) { result.push({ word: newWords[j], changed: true }); j++; }
+    return result;
+  }
+
+  const MAX_DIFF_WORDS = 1500;
+
+  function renderDiff() {
+    const oldWords = inputText.value.split(/\s+/).filter(Boolean);
+    const newWords = outputText.value.split(/\s+/).filter(Boolean);
+    if (!newWords.length) {
+      diffContent.innerHTML = '<p class="diff-empty">Run Humanize to see what changed.</p>';
+      return;
+    }
+    if (oldWords.length > MAX_DIFF_WORDS || newWords.length > MAX_DIFF_WORDS) {
+      diffContent.innerHTML = '<p class="diff-empty">Text is too long to render a live diff — try a shorter passage.</p>';
+      return;
+    }
+    const diff = diffWords(oldWords, newWords);
+    diffContent.innerHTML = diff.map((d) => d.changed ? `<mark>${escapeHtml(d.word)}</mark>` : escapeHtml(d.word)).join(' ');
+  }
+
+  function renderStats(stats) {
+    const structureTotal = stats.sentenceSplits + stats.sentenceMerges + stats.sentenceStarters;
+    const values = [stats.contractions, stats.phrases, structureTotal, stats.fillers, stats.passive, stats.synonyms, stats.punctuation];
+    statsGrid.querySelectorAll('.stat-card .stat-num').forEach((el, idx) => { el.textContent = values[idx] ?? 0; });
+  }
+
+  function aiBarColor(score) {
+    if (score <= 30) return '#22d3c5';   // teal = human
+    if (score <= 60) return '#f59e0b';   // amber = mixed
+    return '#ff6b6b';                    // red = AI
+  }
+
+  function renderAiScore(before, after) {
+    if (before == null || after == null) { aiScoreSection.style.display = 'none'; return; }
+    aiScoreSection.style.display = '';
+    // Animate bars on next frame so the display:'' transition fires
+    requestAnimationFrame(() => {
+      aiBarBefore.style.width = before + '%';
+      aiBarBefore.style.backgroundColor = aiBarColor(before);
+      aiBarAfter.style.width = after + '%';
+      aiBarAfter.style.backgroundColor = aiBarColor(after);
+    });
+    aiNumBefore.textContent = before + '%';
+    aiNumAfter.textContent = after + '%';
+    const drop = before - after;
+    if (drop > 0) {
+      aiImprove.style.color = 'var(--accent-2)';
+      aiImprove.textContent = `▼ ${drop} point${drop === 1 ? '' : 's'} less AI-sounding`;
+    } else if (drop < 0) {
+      aiImprove.style.color = 'var(--danger)';
+      aiImprove.textContent = `▲ ${Math.abs(drop)} points more AI-sounding`;
+    } else {
+      aiImprove.style.color = 'var(--muted)';
+      aiImprove.textContent = 'No change in AI-ness score';
+    }
+  }
+
+  function setLoading(on) {
+    humanizeBtn.classList.toggle('loading', on);
+    humanizeBtn.disabled = on;
+    randomizeBtn.disabled = on;
+  }
+
+  function runHumanize() {
+    const text = inputText.value;
+    if (!text.trim()) return;
+    const scoreBefore = engine.computeAiScore(text);
+    setLoading(true);
+    setTimeout(() => {
+      const { text: result, stats } = engine.humanize(text, currentStrength(), currentTone());
+      outputText.value = result;
+      updateCounts();
+      renderStats(stats);
+      renderAiScore(scoreBefore, engine.computeAiScore(result));
+      if (diffContent.classList.contains('visible')) renderDiff();
+      setLoading(false);
+    }, 450);
+  }
+
+  humanizeBtn.addEventListener('click', runHumanize);
+  randomizeBtn.addEventListener('click', runHumanize);
+
+  sampleBtn.addEventListener('click', () => {
+    const sample = SAMPLES[sampleIndex % SAMPLES.length];
+    sampleIndex++;
+    inputText.value = sample.text;
+    toneSelect.value = sample.tone;
+    outputText.value = '';
+    aiScoreSection.style.display = 'none';
+    updateCounts();
+    runHumanize();
+  });
+  strengthSlider.addEventListener('input', updateStrengthLabels);
+  inputText.addEventListener('input', updateCounts);
+
+  copyBtn.addEventListener('click', async () => {
+    if (!outputText.value) return;
+    try { await navigator.clipboard.writeText(outputText.value); }
+    catch (e) { outputText.select(); document.execCommand('copy'); }
+    copyFeedback.classList.add('show');
+    setTimeout(() => copyFeedback.classList.remove('show'), 1400);
+  });
+
+  downloadBtn.addEventListener('click', () => {
+    if (!outputText.value) return;
+    const blob = new Blob([outputText.value], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'humanized-text.txt';
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  toggleDiffBtn.addEventListener('click', () => {
+    const show = !diffContent.classList.contains('visible');
+    diffContent.classList.toggle('visible', show);
+    toggleDiffBtn.textContent = show ? 'Hide diff' : 'Show diff';
+    if (show) renderDiff();
+  });
+
+  /* ---- Disclosure panel ---- */
+  const disclosureTemplate    = document.getElementById('disclosureTemplate');
+  const disclosureName        = document.getElementById('disclosureName');
+  const disclosureText        = document.getElementById('disclosureText');
+  const generateDisclosureBtn = document.getElementById('generateDisclosureBtn');
+  const copyDisclosureBtn     = document.getElementById('copyDisclosureBtn');
+  const disclosureCopyFeedback = document.getElementById('disclosureCopyFeedback');
+
+  function todayLong() {
+    return new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+  }
+
+  function buildDisclosure(template, name) {
+    const who = name && name.trim() ? name.trim() : '[author name]';
+    const date = todayLong();
+    switch (template) {
+      case 'academic':
+        return `AI-assistance disclosure: Portions of this submission were drafted with the help of an AI writing tool. ` +
+          `All content was reviewed, fact-checked, and edited by ${who} on ${date}, who takes full responsibility for the final work. ` +
+          `This disclosure is provided in accordance with my institution's academic integrity policy on AI use.`;
+      case 'journal':
+        return `Declaration of AI-assisted technologies in the writing process: The author(s) used an AI language tool to assist with ` +
+          `language editing, phrasing, and readability during manuscript preparation. The AI tool was not used to generate research ` +
+          `findings, data, analysis, or conclusions — all scientific content and interpretations are the authors' own. ` +
+          `Reviewed and approved by ${who} on ${date}. This disclosure complies with the journal's policy on the use of AI in scholarly writing.`;
+      default:
+        return `Note: This text was drafted with the assistance of an AI writing tool and subsequently reviewed and edited by ${who} ` +
+          `on ${date}. All final wording and ideas were approved by the human author.`;
+    }
+  }
+
+  generateDisclosureBtn.addEventListener('click', () => {
+    disclosureText.value = buildDisclosure(disclosureTemplate.value, disclosureName.value);
+  });
+
+  copyDisclosureBtn.addEventListener('click', async () => {
+    if (!disclosureText.value) return;
+    try { await navigator.clipboard.writeText(disclosureText.value); }
+    catch (e) { disclosureText.select(); document.execCommand('copy'); }
+    disclosureCopyFeedback.classList.add('show');
+    setTimeout(() => disclosureCopyFeedback.classList.remove('show'), 1400);
+  });
+
+  updateStrengthLabels();
+  updateCounts();
+})();
+</script>
+</body>
+</html>
